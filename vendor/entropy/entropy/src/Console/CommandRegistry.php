@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Entropy\Console;
 
+use Entropy\Console\Contract\AliasedCommandInterface;
 use Entropy\Console\Contract\CommandInterface;
 use Entropy\Console\Contract\DefaultCommandInterface;
 use Entropy\Console\Contract\HiddenCommandInterface;
@@ -33,12 +34,19 @@ final class CommandRegistry
 
         $existingNames = [];
         foreach ($commands as $command) {
-            // make sure the commandName is registered just once
-            if (in_array($command->getName(), $existingNames, true)) {
-                throw new InvalidCommandException(sprintf('Duplicate command commandName: "%s"', $command->getName()));
+            $names = $command instanceof AliasedCommandInterface
+                ? array_merge([$command->getName()], $command->getAliases())
+                : [$command->getName()];
+
+            // make sure the commandName and aliases are registered just once
+            foreach ($names as $name) {
+                if (in_array($name, $existingNames, true)) {
+                    throw new InvalidCommandException(sprintf('Duplicate command commandName: "%s"', $name));
+                }
+
+                $existingNames[] = $name;
             }
 
-            $existingNames[] = $command->getName();
             $this->validateCommand($command);
         }
     }
@@ -89,19 +97,12 @@ final class CommandRegistry
 
     public function has(string $commandName): bool
     {
-        foreach ($this->commands as $command) {
-            if ($commandName === $command->getName()) {
-                return true;
-            }
-        }
-
-        $matchedCommandName = FuzzyMatcher::match($commandName, $this->getCommandsNames());
-        return $matchedCommandName !== null;
+        return $this->matchCommandName($commandName) !== null;
     }
 
     public function get(string $commandName): CommandInterface
     {
-        $matchedCommandName = FuzzyMatcher::match($commandName, $this->getCommandsNames());
+        $matchedCommandName = $this->matchCommandName($commandName);
         foreach ($this->commands as $command) {
             if ($command->getName() === $matchedCommandName) {
                 return $command;
@@ -113,6 +114,35 @@ final class CommandRegistry
             $commandName,
             implode('", "', $this->getCommandsNames())
         ));
+    }
+
+    /**
+     * With a default command, only exact names match, so e.g. a "composer" path is not taken for "composer-based"
+     */
+    private function matchCommandName(string $commandName): ?string
+    {
+        $commandName = $this->resolveAlias($commandName);
+
+        if (in_array($commandName, $this->getCommandsNames(), true)) {
+            return $commandName;
+        }
+
+        if ($this->getDefault() instanceof CommandInterface) {
+            return null;
+        }
+
+        return FuzzyMatcher::match($commandName, $this->getCommandsNames());
+    }
+
+    private function resolveAlias(string $commandName): string
+    {
+        foreach ($this->commands as $command) {
+            if ($command instanceof AliasedCommandInterface && in_array($commandName, $command->getAliases(), true)) {
+                return $command->getName();
+            }
+        }
+
+        return $commandName;
     }
 
     private function validateCommand(CommandInterface $command): void
