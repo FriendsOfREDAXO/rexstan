@@ -20,6 +20,9 @@ use PHPStan\Analyser\Scope;
 use PHPStan\Analyser\SpecifiedTypes;
 use PHPStan\Analyser\TypeSpecifier;
 use PHPStan\Analyser\TypeSpecifierContext;
+use PHPStan\Type\FloatType;
+use PHPStan\Type\IntegerType;
+use PHPStan\Type\UnionType;
 use ReflectionObject;
 use function array_key_exists;
 use function count;
@@ -48,7 +51,7 @@ class AssertTypeSpecifyingExtensionHelper
 		array $args
 	): bool
 	{
-		$trimmedName = self::trimName($name);
+		[$trimmedName] = self::trimName($name);
 		$resolvers = self::getExpressionResolvers();
 
 		if (!array_key_exists($trimmedName, $resolvers)) {
@@ -61,23 +64,26 @@ class AssertTypeSpecifyingExtensionHelper
 		return count($args) >= count($resolverReflection->getMethod('__invoke')->getParameters()) - 1;
 	}
 
-	private static function trimName(string $name): string
+	/**
+	 * @return array{string, bool} the name without "assert" and "Not", and whether it was negated
+	 */
+	private static function trimName(string $name): array
 	{
 		if (strpos($name, 'assert') !== 0) {
-			return $name;
+			return [$name, false];
 		}
 
 		$name = substr($name, strlen('assert'));
 
 		if (strpos($name, 'Not') === 0) {
-			return substr($name, 3);
+			return [substr($name, 3), true];
 		}
 
 		if (strpos($name, 'IsNot') === 0) {
-			return 'Is' . substr($name, 5);
+			return ['Is' . substr($name, 5), true];
 		}
 
-		return $name;
+		return [$name, false];
 	}
 
 	/**
@@ -95,7 +101,8 @@ class AssertTypeSpecifyingExtensionHelper
 			return new SpecifiedTypes([], []);
 		}
 
-		$bypassAlwaysTrueIssue = in_array(self::trimName($name), self::$resolversCausingAlwaysTrue, true);
+		[$trimmedName] = self::trimName($name);
+		$bypassAlwaysTrueIssue = in_array($trimmedName, self::$resolversCausingAlwaysTrue, true);
 
 		return $typeSpecifier->specifyTypesInCondition(
 			$scope,
@@ -113,15 +120,19 @@ class AssertTypeSpecifyingExtensionHelper
 		array $args
 	): ?Expr
 	{
-		$trimmedName = self::trimName($name);
+		[$trimmedName, $isNegated] = self::trimName($name);
 		$resolvers = self::getExpressionResolvers();
+		if ($isNegated && array_key_exists('Not' . $trimmedName, $resolvers)) {
+			return $resolvers['Not' . $trimmedName]($scope, ...$args);
+		}
+
 		$resolver = $resolvers[$trimmedName];
 		$expression = $resolver($scope, ...$args);
 		if ($expression === null) {
 			return null;
 		}
 
-		if (strpos($name, 'Not') !== false) {
+		if ($isNegated) {
 			$expression = new BooleanNot($expression);
 		}
 
@@ -149,10 +160,30 @@ class AssertTypeSpecifyingExtensionHelper
 					$actual->value,
 					$expected->value,
 				),
+				'GreaterThanOrEqual' => static function (Scope $scope, Arg $expected, Arg $actual): ?Expr\BinaryOp\GreaterOrEqual {
+					if (!self::isIntOrFloat($scope, $expected) || !self::isIntOrFloat($scope, $actual)) {
+						return null;
+					}
+
+					return new Expr\BinaryOp\GreaterOrEqual(
+						$actual->value,
+						$expected->value,
+					);
+				},
 				'LessThan' => static fn (Scope $scope, Arg $expected, Arg $actual): Expr\BinaryOp\Smaller => new Expr\BinaryOp\Smaller(
 					$actual->value,
 					$expected->value,
 				),
+				'LessThanOrEqual' => static function (Scope $scope, Arg $expected, Arg $actual): ?Expr\BinaryOp\SmallerOrEqual {
+					if (!self::isIntOrFloat($scope, $expected) || !self::isIntOrFloat($scope, $actual)) {
+						return null;
+					}
+
+					return new Expr\BinaryOp\SmallerOrEqual(
+						$actual->value,
+						$expected->value,
+					);
+				},
 				'InstanceOf' => static fn (Scope $scope, Arg $class, Arg $object): Instanceof_ => new Instanceof_(
 					$object->value,
 					$class->value,
@@ -278,6 +309,14 @@ class AssertTypeSpecifyingExtensionHelper
 						new FuncCall(new Name('in_array'), [$needle, $haystack, new Arg(new ConstFetch(new Name('false')))]),
 					),
 				),
+				'NotContains' => static fn (Scope $scope, Arg $needle, Arg $haystack): Expr => new Expr\BinaryOp\BooleanOr(
+					new Expr\Instanceof_($haystack->value, new Name('Traversable')),
+					new Expr\BooleanNot(new FuncCall(new Name('in_array'), [$needle, $haystack, new Arg(new ConstFetch(new Name('true')))])),
+				),
+				'NotContainsEquals' => static fn (Scope $scope, Arg $needle, Arg $haystack): Expr => new Expr\BinaryOp\BooleanOr(
+					new Expr\Instanceof_($haystack->value, new Name('Traversable')),
+					new Expr\BooleanNot(new FuncCall(new Name('in_array'), [$needle, $haystack, new Arg(new ConstFetch(new Name('false')))])),
+				),
 				'ContainsOnlyInstancesOf' => static fn (Scope $scope, Arg $className, Arg $haystack): Expr => new Expr\BinaryOp\BooleanOr(
 					new Expr\Instanceof_($haystack->value, new Name('Traversable')),
 					new Identical(
@@ -302,6 +341,11 @@ class AssertTypeSpecifyingExtensionHelper
 		}
 
 		return self::$resolvers;
+	}
+
+	private static function isIntOrFloat(Scope $scope, Arg $arg): bool
+	{
+		return (new UnionType([new IntegerType(), new FloatType()]))->isSuperTypeOf($scope->getType($arg->value))->yes();
 	}
 
 }
