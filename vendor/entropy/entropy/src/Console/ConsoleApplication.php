@@ -85,6 +85,22 @@ final class ConsoleApplication
             $commandName = $defaultCommand->getName();
         }
 
+        // "help" or "list" shows help, like symfony/console - checked before the default command fallback swallows it
+        if ($this->isHelpToken($commandName)) {
+            $arguments = $cliRequest->getArguments();
+
+            // "help <command>" shows that command's help
+            if (isset($arguments[0]) && $this->commandRegistry->has((string) $arguments[0])) {
+                $command = $this->commandRegistry->get((string) $arguments[0]);
+                $this->outputPrinter->writeln($this->commandHelpFactory->build($command));
+
+                return ExitCode::SUCCESS;
+            }
+
+            $this->helpPrinter->print();
+            return ExitCode::SUCCESS;
+        }
+
         if (! $this->commandRegistry->has($commandName)) {
             $defaultCommand = $this->commandRegistry->getDefault();
 
@@ -129,5 +145,23 @@ final class ConsoleApplication
 
             return ExitCode::ERROR;
         }
+    }
+
+    /**
+     * A command registered under the exact same name wins
+     */
+    private function isHelpToken(string $commandName): bool
+    {
+        if (! in_array($commandName, ['help', 'list'], true)) {
+            return false;
+        }
+
+        foreach ($this->commandRegistry->all() as $command) {
+            if ($command->getName() === $commandName) {
+                return false;
+            }
+        }
+
+        return true;
     }
 }

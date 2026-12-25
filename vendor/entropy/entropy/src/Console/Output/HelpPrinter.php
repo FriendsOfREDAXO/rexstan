@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Entropy\Console\Output;
 
 use Entropy\Console\CommandRegistry;
+use Entropy\Console\Contract\AliasedCommandInterface;
 
 final class HelpPrinter
 {
@@ -29,7 +30,13 @@ final class HelpPrinter
 
         foreach ($this->commandRegistry->getVisible() as $command) {
             $commandName = str_pad($command->getName(), $firstColumnWith);
-            $this->outputPrinter->writeln(sprintf('  <fg=green>%s</>  %s', $commandName, $command->getDescription()));
+
+            $description = $command->getDescription();
+            if ($command instanceof AliasedCommandInterface) {
+                $description = sprintf('[%s] %s', implode('|', $command->getAliases()), $description);
+            }
+
+            $this->outputPrinter->writeln(sprintf('  <fg=green>%s</>  %s', $commandName, $description));
         }
 
         $this->outputPrinter->newline();

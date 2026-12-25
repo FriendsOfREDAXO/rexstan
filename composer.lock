@@ -1758,7 +1758,8 @@
                     "type": "github"
                 }
             ],
-            "time": "2026-12-18T10:31:34+00:00"
+            "time": "2026-12-18T10:31:34+00:00",
+            "published-time": "2026-12-18T10:32:16+00:00"
         },
         {
             "name": "tomasvotruba/unused-public",
@@ -1890,5 +1891,5 @@
     "platform-overrides": {
         "php": "8.1.30"
     },
-    "plugin-api-version": "2.9.0"
+    "plugin-api-version": "2.11.0"
 }
