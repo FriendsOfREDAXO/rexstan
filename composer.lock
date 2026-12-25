@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "8c16c9cd1e68d0a76a1ded18692f5005",
+    "content-hash": "4a8cc131fa191a20add089193daa3472",
     "packages": [
         {
             "name": "beberlei/assert",
@@ -217,16 +217,16 @@
         },
         {
             "name": "entropy/entropy",
-            "version": "0.4.37",
+            "version": "0.4.41",
             "source": {
                 "type": "git",
                 "url": "https://github.com/TomasVotruba/entropy.git",
-                "reference": "57bd06e1652f3c38148944b4880ee3b6e6284da3"
+                "reference": "96aa2043ac04871696226d50b3f5bbf5fd65afff"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/TomasVotruba/entropy/zipball/57bd06e1652f3c38148944b4880ee3b6e6284da3",
-                "reference": "57bd06e1652f3c38148944b4880ee3b6e6284da3",
+                "url": "https://api.github.com/repos/TomasVotruba/entropy/zipball/96aa2043ac04871696226d50b3f5bbf5fd65afff",
+                "reference": "96aa2043ac04871696226d50b3f5bbf5fd65afff",
                 "shasum": ""
             },
             "require": {
@@ -262,9 +262,9 @@
             "description": "Entropy framework",
             "support": {
                 "issues": "https://github.com/TomasVotruba/entropy/issues",
-                "source": "https://github.com/TomasVotruba/entropy/tree/0.4.37"
+                "source": "https://github.com/TomasVotruba/entropy/tree/0.4.41"
             },
-            "time": "2026-11-14T16:57:42+00:00"
+            "time": "2026-12-11T22:22:58+00:00"
         },
         {
             "name": "justinrainbow/json-schema",
@@ -806,8 +806,7 @@
                     "type": "github"
                 }
             ],
-            "time": "2026-12-21T22:18:31+00:00",
-            "published-time": "2026-12-21T22:18:53+00:00"
+            "time": "2026-12-21T22:18:31+00:00"
         },
         {
             "name": "phpstan/phpstan-deprecation-rules",
@@ -1692,22 +1691,22 @@
         },
         {
             "name": "tomasvotruba/type-coverage",
-            "version": "2.5.1",
+            "version": "2.5.2",
             "source": {
                 "type": "git",
                 "url": "https://github.com/TomasVotruba/type-coverage.git",
-                "reference": "2d8e722c1776a17f506f6a66cd325e50fbaa12ee"
+                "reference": "ffdea08a71d135e75aa4c4e648c39919bfb0b2cb"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/TomasVotruba/type-coverage/zipball/2d8e722c1776a17f506f6a66cd325e50fbaa12ee",
-                "reference": "2d8e722c1776a17f506f6a66cd325e50fbaa12ee",
+                "url": "https://api.github.com/repos/TomasVotruba/type-coverage/zipball/ffdea08a71d135e75aa4c4e648c39919bfb0b2cb",
+                "reference": "ffdea08a71d135e75aa4c4e648c39919bfb0b2cb",
                 "shasum": ""
             },
             "require": {
                 "entropy/entropy": "^0.4.23",
                 "php": ">=7.4",
-                "phpstan/phpstan": "^2.2"
+                "phpstan/phpstan": "^2.2.9"
             },
             "require-dev": {
                 "doctrine/collections": "^2.3",
@@ -1747,7 +1746,7 @@
             ],
             "support": {
                 "issues": "https://github.com/TomasVotruba/type-coverage/issues",
-                "source": "https://github.com/TomasVotruba/type-coverage/tree/2.5.1"
+                "source": "https://github.com/TomasVotruba/type-coverage/tree/2.5.2"
             },
             "funding": [
                 {
@@ -1759,7 +1758,7 @@
                     "type": "github"
                 }
             ],
-            "time": "2026-10-09T19:09:05+00:00"
+            "time": "2026-12-18T10:31:34+00:00"
         },
         {
             "name": "tomasvotruba/unused-public",
@@ -1891,5 +1890,5 @@
     "platform-overrides": {
         "php": "8.1.30"
     },
-    "plugin-api-version": "2.11.0"
+    "plugin-api-version": "2.9.0"
 }
